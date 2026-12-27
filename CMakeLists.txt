@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.22)
+project(AIVocalPurity VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+include(FetchContent)
+FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.4)
+# RNNoise: pretrained recurrent neural network, BSD-3 license, weights included
+FetchContent_Declare(rnnoise GIT_REPOSITORY https://gitlab.xiph.org/xiph/rnnoise.git GIT_TAG v0.1.1)
+FetchContent_MakeAvailable(JUCE rnnoise)
+file(GLOB RNN_SRC ${rnnoise_SOURCE_DIR}/src/*.c)
+add_library(rnn STATIC ${RNN_SRC})
+target_include_directories(rnn PUBLIC ${rnnoise_SOURCE_DIR}/include PRIVATE ${rnnoise_SOURCE_DIR}/src)
+target_compile_definitions(rnn PRIVATE _USE_MATH_DEFINES)
+juce_add_plugin(AIVocalPurity COMPANY_NAME "AI Vocal Purity" PRODUCT_NAME "AI Vocal Purity"
+  PLUGIN_MANUFACTURER_CODE Aivp PLUGIN_CODE Vpur FORMATS VST3 Standalone)
+target_sources(AIVocalPurity PRIVATE Source/Plugin.cpp)
+target_compile_definitions(AIVocalPurity PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_MODAL_LOOPS_PERMITTED=0)
+target_link_libraries(AIVocalPurity PRIVATE rnn juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
